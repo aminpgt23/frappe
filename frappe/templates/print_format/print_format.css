@@ -1,0 +1,85 @@
+{% include "templates/print_format/print_format_font.css" %}
+
+{% macro render_margin_text(position, content) %}
+@{{ position.replace('_', '-') }} {
+	content: {{ content }}
+}
+{% endmacro %}
+
+@page {
+	size: {{ print_settings.pdf_page_size or 'A4' }} portrait;
+	margin-top: {{ print_format.margin_top | int }}mm;
+	margin-bottom: {{ print_format.margin_bottom | int }}mm;
+	margin-left: {{ print_format.margin_left | int }}mm;
+	margin-right: {{ print_format.margin_right | int }}mm;
+	{% if not for_chrome %}
+	/* page number via CSS margin boxes (WeasyPrint / browser print only) */
+	{% set page_number_position = print_format.page_number.lower().replace(' ', '_') %}
+	{% if page_number_position in ['top_left', 'top_center', 'top_right', 'bottom_left', 'bottom_center', 'bottom_right'] %}
+	{{ render_margin_text(page_number_position, _('{0} of {1}').format('counter(page) "', '" counter(pages)')) }}
+	{% endif %}
+	{% endif %}
+}
+
+html, body {
+	font-size: {{ print_format.font_size }}px;
+}
+
+body {
+	min-width: {{ body_width | int }}mm !important;
+	max-width: {{ body_width | int }}mm !important;
+}
+
+@media screen {
+	html {
+		background-color: var(--gray-200);
+	}
+	body {
+		background-color: white;
+		box-shadow: var(--shadow-md);
+		margin: 2rem auto;
+		min-height: 297mm;
+		height: min-content;
+		min-width: {{ body_width | int }}mm !important;
+		max-width: {{ body_width | int }}mm !important;
+		padding-top: {{ print_format.margin_top | int }}mm;
+		padding-right: {{ print_format.margin_right | int }}mm;
+		padding-left: {{ print_format.margin_left | int }}mm;
+		padding-bottom: {{ print_format.margin_bottom | int }}mm;
+	}
+}
+
+{%- if action_banner %}
+@media screen {
+	.action-banner {
+		position: fixed;
+		top: 0;
+		right: 0;
+		display: flex;
+		justify-content: flex-end;
+		padding-right: 20px;
+	}
+}
+@media print {
+	.action-banner {
+		display: none !important;
+	}
+}
+{%- endif %}
+
+{% include "templates/print_format/print_format_doc.css" %}
+
+{%- if print_format.label_color %}
+.print-format-doc .field .label,
+.print-format-doc .field.left-right .label,
+.print-format-doc .field.field-inline .label {
+	color: {{ print_format.label_color }};
+}
+{%- endif %}
+{%- if print_format.value_color %}
+.print-format-doc .field .value,
+.print-format-doc .field.left-right .value,
+.print-format-doc .field.field-inline .value {
+	color: {{ print_format.value_color }};
+}
+{%- endif %}
